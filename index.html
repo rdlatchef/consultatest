@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verificador CNPJ - João Lucas</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<!-- Firebase SDK compat (v9 compat layer - suporta sintaxe firebase.xxx()) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<meta name="author" content="João Lucas">
+<meta name="creator" content="João Lucas">
+<meta property="og:title" content="Verificador CNPJ - ARCOM SA">
+<meta property="og:description" content="Ferramenta profissional para consulta de CNPJ com BrasilAPI e OpenCNPJ. Desenvolvida por João Lucas.">
+<meta property="og:image" content="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600'><defs><linearGradient id='grad1' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' style='stop-color:%231a365d;stop-opacity:1' /><stop offset='100%' style='stop-color:%232d5a8c;stop-opacity:1' /></linearGradient></defs><rect width='600' height='600' fill='url(%23grad1)'/><rect x='220' y='100' width='320' height='25' fill='%23c41e3a' rx='5'/><rect x='220' y='145' width='320' height='25' fill='%23c41e3a' rx='5'/><rect x='220' y='190' width='280' height='25' fill='%23c41e3a' rx='5'/><text x='60' y='360' font-family='Arial' font-size='180' font-weight='bold' fill='%23ffffff' letter-spacing='-8'>ARCOM</text><rect x='220' y='380' width='320' height='22' fill='%2327ae60' rx='5'/><rect x='220' y='420' width='320' height='22' fill='%2327ae60' rx='5'/><rect x='220' y='460' width='260' height='22' fill='%2327ae60' rx='5'/><circle cx='500' cy='500' r='80' fill='%2327ae60' stroke='%23ffd700' stroke-width='6'/><text x='500' y='515' font-family='Arial' font-size='80' fill='%23ffd700' text-anchor='middle'>✓</text><circle cx='120' cy='120' r='40' fill='none' stroke='%23ffd700' stroke-width='10'/><line x1='155' y1='155' x2='195' y2='195' stroke='%23ffd700' stroke-width='10' stroke-linecap='round'/></svg>">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600'><defs><linearGradient id='grad1' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' style='stop-color:%231a365d;stop-opacity:1' /><stop offset='100%' style='stop-color:%232d5a8c;stop-opacity:1' /></linearGradient></defs><rect width='600' height='600' fill='url(%23grad1)'/><rect x='220' y='100' width='320' height='25' fill='%23c41e3a' rx='5'/><rect x='220' y='145' width='320' height='25' fill='%23c41e3a' rx='5'/><rect x='220' y='190' width='280' height='25' fill='%23c41e3a' rx='5'/><text x='60' y='360' font-family='Arial' font-size='180' font-weight='bold' fill='%23ffffff' letter-spacing='-8'>ARCOM</text><rect x='220' y='380' width='320' height='22' fill='%2327ae60' rx='5'/><rect x='220' y='420' width='320' height='22' fill='%2327ae60' rx='5'/><rect x='220' y='460' width='260' height='22' fill='%2327ae60' rx='5'/><circle cx='500' cy='500' r='80' fill='%2327ae60' stroke='%23ffd700' stroke-width='6'/><text x='500' y='515' font-family='Arial' font-size='80' fill='%23ffd700' text-anchor='middle'>✓</text><circle cx='120' cy='120' r='40' fill='none' stroke='%23ffd700' stroke-width='10'/><line x1='155' y1='155' x2='195' y2='195' stroke='%23ffd700' stroke-width='10' stroke-linecap='round'/></svg>">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Poppins',sans-serif;background:#f0f3f7;color:#2c3e50;transition:background-color 0.3s}
+body.dark-mode{background:#1a1a1a;color:#e0e0e0}
+.navbar{background:linear-gradient(135deg,#1a365d,#2d5a8c);padding:0 40px;height:70px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 10px rgba(0,0,0,0.1)}
+.navbar-left{display:flex;align-items:center;flex:1}
+.navbar-brand{color:#fff;font-size:22px;font-weight:700;letter-spacing:1px}
+.navbar-subtitle{color:#b0c4de;font-size:12px;margin-left:10px}
+.navbar-creator{color:#ffd700;font-size:11px;margin-left:auto;font-weight:600;display:flex;align-items:center;gap:5px}
+.navbar-right{display:flex;gap:15px;align-items:center}
+.dark-toggle{background:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px}
+.dark-toggle:hover{background:#e0e6f2}
+.user-info{color:#ffd700;font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px}
+.logout-btn{background:#e74c3c;color:#fff;padding:8px 16px;border:none;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px}
+.logout-btn:hover{background:#c0392b}
+.auth-screen{position:fixed;top:0;left:0;width:100%;height:100%;background:linear-gradient(135deg,#1a365d,#2d5a8c);display:flex;align-items:center;justify-content:center;z-index:9999}
+.auth-card{background:#fff;padding:40px;border-radius:15px;box-shadow:0 10px 40px rgba(0,0,0,0.3);max-width:400px;width:90%}
+.auth-card h1{color:#1a365d;margin-bottom:30px;text-align:center;font-size:28px}
+.auth-input{width:100%;padding:12px;border:2px solid #e0e6f2;border-radius:8px;margin-bottom:15px;font-size:14px;font-family:'Poppins'}
+.auth-input:focus{outline:none;border-color:#2d5a8c}
+.auth-btn{width:100%;padding:12px;background:#2d5a8c;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:600;margin-bottom:10px;font-family:'Poppins'}
+.auth-btn:hover{background:#1f3d5f}
+.auth-btn-google{width:100%;padding:12px;background:#fff;color:#333;border:2px solid #e0e6f2;border-radius:8px;cursor:pointer;font-weight:600;font-family:'Poppins'}
+.auth-btn-google:hover{background:#f9fafc}
+.auth-link{text-align:center;margin-top:15px;color:#666;font-size:12px}
+.auth-link a{color:#2d5a8c;cursor:pointer;text-decoration:underline}
+.main-app{display:none}
+.container{max-width:1400px;margin:40px auto;padding:0 20px}
+.header{text-align:center;margin-bottom:40px}
+.header h1{font-size:32px;color:#1a365d;font-weight:700;margin-bottom:8px}
+.header p{color:#666;font-size:14px;margin-bottom:5px}
+.header .creator-badge{background:linear-gradient(135deg,#ffd700,#ffed4e);color:#333;padding:8px 16px;border-radius:20px;display:inline-block;font-size:12px;font-weight:700;margin-top:10px;box-shadow:0 4px 12px rgba(255,215,0,0.3)}
+body.dark-mode .header h1{color:#e0e0e0}
+.content{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-bottom:30px}
+@media(max-width:1024px){.content{grid-template-columns:1fr}}
+.card{background:#fff;border-radius:12px;padding:28px;box-shadow:0 4px 15px rgba(0,0,0,0.08);border-top:4px solid #2d5a8c}
+body.dark-mode .card{background:#2a2a2a;box-shadow:0 4px 15px rgba(0,0,0,0.3)}
+.card h2{font-size:16px;font-weight:600;color:#1a365d;margin-bottom:20px;display:flex;align-items:center}
+body.dark-mode .card h2{color:#e0e0e0}
+.card h2::before{content:'';width:4px;height:20px;background:#2d5a8c;margin-right:10px;border-radius:2px}
+.card-full{grid-column:1/-1}
+textarea{width:100%;padding:15px;border:2px solid #e0e6f2;border-radius:8px;font-family:'Poppins',monospace;font-size:13px;resize:none;transition:all 0.3s;background:#fff;color:#2c3e50}
+body.dark-mode textarea{background:#333;color:#e0e0e0;border-color:#444}
+textarea:focus{outline:none;border-color:#2d5a8c;box-shadow:0 0 0 3px rgba(45,90,140,0.1)}
+.button-group{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}
+button{padding:12px 24px;border:none;border-radius:8px;font-weight:600;cursor:pointer;transition:all 0.3s;font-size:13px}
+.btn-primary{background:#2d5a8c;color:#fff}
+.btn-primary:hover{background:#1f3d5f;transform:translateY(-2px);box-shadow:0 4px 12px rgba(45,90,140,0.3)}
+.btn-secondary{background:#f0f3f7;color:#2c3e50;border:2px solid #e0e6f2}
+body.dark-mode .btn-secondary{background:#333;color:#e0e0e0;border-color:#444}
+.btn-secondary:hover{background:#e8ecf3;border-color:#2d5a8c}
+.btn-success{background:#27ae60;color:#fff}
+.btn-success:hover{background:#229954;transform:translateY(-2px);box-shadow:0 4px 12px rgba(39,174,96,0.3)}
+.btn-warning{background:#f39c12;color:#fff}
+.btn-warning:hover{background:#e67e22;transform:translateY(-2px);box-shadow:0 4px 12px rgba(243,156,18,0.3)}
+.api-selector{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.api-btn{padding:12px 20px;border:2px solid #e0e6f2;background:#fff;cursor:pointer;font-weight:600;border-radius:8px;transition:all 0.3s;font-size:13px}
+body.dark-mode .api-btn{background:#333;color:#e0e0e0;border-color:#444}
+.api-btn:hover{border-color:#2d5a8c;background:#f9fafc}
+.api-btn.active{background:#2d5a8c;color:#fff;border-color:#2d5a8c;box-shadow:0 4px 12px rgba(45,90,140,0.2)}
+.api-info{background:#e3f2fd;border-left:4px solid #2d5a8c;padding:12px 16px;border-radius:6px;font-size:12px;color:#1565c0;margin-bottom:20px}
+body.dark-mode .api-info{background:#1e3a5f;color:#90caf9}
+.progress-section{margin:30px 0}
+.progress-label{display:flex;justify-content:space-between;margin-bottom:8px;font-size:12px;font-weight:600}
+.progress-bar{width:100%;height:8px;background:#e0e6f2;border-radius:10px;overflow:hidden}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#2d5a8c,#3d7ab8);transition:width 0.3s;border-radius:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:15px;margin:30px 0}
+.stat-card{background:#fff;padding:20px;border-radius:10px;border-left:4px solid #2d5a8c;box-shadow:0 2px 8px rgba(0,0,0,0.05);text-align:center}
+body.dark-mode .stat-card{background:#2a2a2a;box-shadow:0 2px 8px rgba(0,0,0,0.3)}
+.stat-value{font-size:28px;font-weight:700;color:#2d5a8c;margin:8px 0}
+.stat-label{font-size:12px;color:#666;text-transform:uppercase;letter-spacing:0.5px}
+body.dark-mode .stat-label{color:#aaa}
+.stat-card.inapta{border-left-color:#f39c12}
+.stat-card.baixada{border-left-color:#e74c3c}
+.stat-card.suspensa{border-left-color:#3498db}
+.stat-card.ativa{border-left-color:#27ae60}
+.filter-group{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:15px;margin-bottom:20px}
+select{padding:10px;border:2px solid #e0e6f2;border-radius:8px;font-size:13px;background:#fff;color:#2c3e50}
+body.dark-mode select{background:#333;color:#e0e0e0;border-color:#444}
+select:focus{outline:none;border-color:#2d5a8c}
+.chart-container{position:relative;height:350px;margin:20px 0}
+.table-wrapper{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{background:#f8f9fa;padding:14px;text-align:left;font-weight:600;font-size:11px;color:#2c3e50;text-transform:uppercase;letter-spacing:0.5px;border-bottom:2px solid #e0e6f2}
+body.dark-mode th{background:#333;color:#e0e0e0;border-color:#444}
+td{padding:12px 14px;border-bottom:1px solid #e0e6f2;font-size:12px}
+body.dark-mode td{border-bottom-color:#444}
+tr:hover{background:#f8f9fa}
+body.dark-mode tr:hover{background:#333}
+.badge{display:inline-block;padding:6px 12px;border-radius:20px;font-size:11px;font-weight:600;text-transform:uppercase}
+.badge-ativa{background:#d4edda;color:#155724}
+.badge-inapta{background:#fff3cd;color:#856404}
+.badge-baixada{background:#f8d7da;color:#721c24}
+.badge-suspensa{background:#d1ecf1;color:#0c5460}
+.badge-erro{background:#f5f5f5;color:#666}
+.badge-indefinida{background:#e8e8e8;color:#333}
+.badge-api{background:#e3f2fd;color:#1565c0;font-size:10px}
+.details-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin-top:15px}
+.detail-item{background:#f8f9fa;padding:12px;border-radius:6px;font-size:11px}
+body.dark-mode .detail-item{background:#333}
+.detail-label{color:#666;font-weight:600;text-transform:uppercase;margin-bottom:4px}
+body.dark-mode .detail-label{color:#aaa}
+.detail-value{color:#2c3e50;font-weight:500;word-break:break-word}
+body.dark-mode .detail-value{color:#e0e0e0}
+.expandable{cursor:pointer;user-select:none}
+.expandable:hover{background:#e8ecf3}
+body.dark-mode .expandable:hover{background:#333}
+.expanded-details{display:none;margin-top:15px;padding-top:15px;border-top:2px solid #e0e6f2}
+body.dark-mode .expanded-details{border-top-color:#444}
+.expanded-details.show{display:block}
+.alert{padding:12px;border-radius:6px;margin-bottom:12px;font-size:12px}
+.alert-warning{background:#fff3cd;border-left:4px solid #f39c12;color:#856404}
+.alert-danger{background:#f8d7da;border-left:4px solid #e74c3c;color:#721c24}
+.alert-success{background:#d4edda;border-left:4px solid #27ae60;color:#155724}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000;align-items:center;justify-content:center}
+.modal.show{display:flex}
+.modal-content{background:#fff;padding:30px;border-radius:12px;max-width:500px;width:90%;box-shadow:0 10px 40px rgba(0,0,0,0.3)}
+body.dark-mode .modal-content{background:#2a2a2a;color:#e0e0e0}
+.modal-close{float:right;font-size:24px;cursor:pointer;color:#999}
+.modal-close:hover{color:#333}
+.history-item{background:#f8f9fa;padding:12px;border-radius:6px;margin-bottom:8px;cursor:pointer}
+body.dark-mode .history-item{background:#333}
+.history-item:hover{background:#e8ecf3}
+body.dark-mode .history-item:hover{background:#444}
+.footer{text-align:center;margin-top:50px;padding:30px 0;border-top:1px solid #e0e6f2;color:#999;font-size:12px}
+body.dark-mode .footer{border-top-color:#444}
+.footer-creator{color:#2d5a8c;font-weight:700;margin-top:5px}
+.icon{margin-right:6px}
+.error-msg{color:#e74c3c;font-size:12px;margin-top:10px;text-align:center;display:none}
+.auth-subtitle{text-align:center;color:#666;margin-bottom:30px;font-size:12px}
+.audit-log{background:#f8f9fa;padding:12px;border-left:4px solid #2d5a8c;border-radius:6px;margin-bottom:10px;font-size:12px}
+body.dark-mode .audit-log{background:#333;border-left-color:#3d7ab8}
+.team-card{background:#f8f9fa;padding:15px;border-radius:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+body.dark-mode .team-card{background:#333}
+.badge-role{display:inline-block;padding:4px 8px;border-radius:4px;font-size:10px;font-weight:600;text-transform:uppercase}
+.badge-role-admin{background:#e3f2fd;color:#1565c0}
+.badge-role-manager{background:#f3e5f5;color:#6a1b9a}
+.badge-role-viewer{background:#e8f5e9;color:#1b5e20}
+</style>
+</head>
+<body>
+
+<!-- TELA DE AUTENTICAÇÃO -->
+<div id="authScreen" class="auth-screen">
+<div class="auth-card">
+<h1>🔍 ARCOM SA</h1>
+<p class="auth-subtitle">Verificador CNPJ Premium<br>Criado por João Lucas</p>
+
+<div id="loginForm">
+<h2 style="font-size:18px;color:#1a365d;margin-bottom:20px;text-align:center">Fazer Login</h2>
+<input type="email" id="loginEmail" class="auth-input" placeholder="Email" autocomplete="email">
+<input type="password" id="loginPassword" class="auth-input" placeholder="Senha" autocomplete="current-password">
+<button class="auth-btn" onclick="login()">Entrar</button>
+<button class="auth-btn-google" onclick="loginGoogle()">🔵 Login com Google</button>
+<p class="auth-link">Não tem conta? <a onclick="showRegister()">Criar conta</a></p>
+</div>
+
+<div id="registerForm" style="display:none">
+<h2 style="font-size:18px;color:#1a365d;margin-bottom:20px;text-align:center">Criar Conta</h2>
+<input type="email" id="registerEmail" class="auth-input" placeholder="Email" autocomplete="email">
+<input type="password" id="registerPassword" class="auth-input" placeholder="Senha" autocomplete="new-password">
+<input type="text" id="registerName" class="auth-input" placeholder="Seu nome">
+<button class="auth-btn" onclick="register()">Criar Conta</button>
+<p class="auth-link">Já tem conta? <a onclick="showLogin()">Fazer login</a></p>
+</div>
+
+<div class="error-msg" id="errorMsg"></div>
+</div>
+</div>
+
+<!-- APLICAÇÃO PRINCIPAL -->
+<div id="mainApp" class="main-app">
+
+<div class="navbar">
+<div class="navbar-left">
+<div class="navbar-brand">🔍 ARCOM SA</div>
+<div class="navbar-subtitle">Verificador CNPJ (Em desenvolvimento)</div>
+</div>
+<div class="navbar-creator" id="navCreator"></div>
+<div class="navbar-right">
+<span class="user-info" id="userDisplay"></span>
+<button class="dark-toggle" onclick="toggleDarkMode()">🌙 Dark Mode</button>
+<button class="dark-toggle" onclick="openTeamModal()">👥 Equipe</button>
+<button class="dark-toggle" onclick="openAuditModal()">📋 Auditoria</button>
+<button class="dark-toggle" onclick="openSettings()">⚙️ Config</button>
+<button class="logout-btn" onclick="logout()">Sair</button>
+</div>
+</div>
+
+<div class="container">
+<div class="header">
+<h1>Consulta de CNPJ</h1>
+<p>Verifique a situação de empresas junto à Receita Federal</p>
+<div class="creator-badge">✨ Desenvolvido por João Lucas</div>
+</div>
+
+<div class="card">
+<h2>Selecione a API</h2>
+<div class="api-selector">
+<button class="api-btn active" onclick="selectAPI('brasilapi')">
+<span class="icon">🌐</span>BrasilAPI
+</button>
+<button class="api-btn" onclick="selectAPI('opencnpj')">
+<span class="icon">📋</span>OpenCNPJ (Receita Federal)
+</button>
+</div>
+<div class="api-info" id="apiInfo">
+🔄 <strong>API Selecionada:</strong> BrasilAPI - Dados completos da Receita Federal
+</div>
+</div>
+
+<div class="content">
+<div class="card">
+<h2>Entrada de Dados</h2>
+<textarea id="input" placeholder="Cole aqui os CNPJs para consultar&#10;Aceita formatos: 12345678000195 ou 12.345.678/0001-95" style="height:200px;resize:vertical"></textarea>
+<div class="button-group">
+<button class="btn-primary" onclick="startVerification()">▶ Verificar CNPJs</button>
+<button class="btn-secondary" onclick="clearAll()">🔄 Limpar</button>
+<button class="btn-success" id="btnExport" style="display:none" onclick="showExportMenu()">⬇ Exportar</button>
+<button class="btn-warning" id="btnCompare" style="display:none" onclick="compareAPIs()">🔄 Comparar APIs</button>
+</div>
+</div>
+
+<div class="card">
+<h2>Progresso</h2>
+<div class="progress-section">
+<div class="progress-label">
+<span id="status">Aguardando entrada...</span>
+</div>
+<div class="progress-bar">
+<div id="barFill" class="progress-fill"></div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="stats" id="statsContainer">
+<div class="stat-card">
+<div class="stat-label">Total</div>
+<div class="stat-value" id="statTotal">0</div>
+</div>
+<div class="stat-card ativa">
+<div class="stat-label">Ativas</div>
+<div class="stat-value" id="statOk">0</div>
+</div>
+<div class="stat-card inapta">
+<div class="stat-label">Inaptas</div>
+<div class="stat-value" id="statInapta">0</div>
+</div>
+<div class="stat-card baixada">
+<div class="stat-label">Baixadas</div>
+<div class="stat-value" id="statBaixada">0</div>
+</div>
+<div class="stat-card suspensa">
+<div class="stat-label">Suspensas</div>
+<div class="stat-value" id="statSuspensa">0</div>
+</div>
+</div>
+
+<div class="card card-full">
+<h2>Filtros e Análise</h2>
+<div class="filter-group">
+<select id="filterSituacao" onchange="applyFilters()">
+<option value="">Todas as Situações</option>
+<option value="ATIVA">Ativa</option>
+<option value="INAPTA">Inapta</option>
+<option value="BAIXADA">Baixada</option>
+<option value="SUSPENSA">Suspensa</option>
+</select>
+<select id="filterPorte" onchange="applyFilters()">
+<option value="">Todos os Portes</option>
+<option value="MICRO">Micro</option>
+<option value="PEQUENO">Pequeno</option>
+<option value="MÉDIO">Médio</option>
+<option value="GRANDE">Grande</option>
+</select>
+<select id="filterUF" onchange="applyFilters()">
+<option value="">Todos os Estados</option>
+<option value="SP">São Paulo</option>
+<option value="RJ">Rio de Janeiro</option>
+<option value="MG">Minas Gerais</option>
+<option value="BA">Bahia</option>
+<option value="RS">Rio Grande do Sul</option>
+<option value="PR">Paraná</option>
+<option value="PE">Pernambuco</option>
+<option value="CE">Ceará</option>
+</select>
+<button class="btn-secondary" onclick="clearFilters()">Limpar Filtros</button>
+</div>
+<div class="chart-container">
+<canvas id="chartSituacao"></canvas>
+</div>
+<div id="alertsContainer"></div>
+</div>
+
+<div class="card card-full">
+<h2>Resultado da Consulta</h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr>
+<th>⭐</th>
+<th>CNPJ</th>
+<th>Razão Social</th>
+<th>Situação</th>
+<th>Porte</th>
+<th>Estado</th>
+<th>Natureza</th>
+<th>Atividade</th>
+<th>Detalhes</th>
+</tr>
+</thead>
+<tbody id="tbody">
+<tr>
+<td colspan="9" style="text-align:center;color:#999">Nenhuma consulta realizada ainda</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<div class="card card-full">
+<h2>📋 Histórico de Consultas (Salvo na Nuvem Firebase)</h2>
+<div id="historyContainer">
+<p style="color:#999">Nenhuma consulta no histórico</p>
+</div>
+<button class="btn-secondary" onclick="clearFirebaseHistory()">Limpar Histórico</button>
+</div>
+
+<div class="footer">
+<p>© 2024 ARCOM SA - Verificador CNPJ (Em desenvolvimento)</p>
+<p class="footer-creator">👨‍💻 Desenvolvido por <strong>João Lucas</strong> | Todos os direitos reservados</p>
+</div>
+</div>
+
+</div>
+
+<!-- Modal de Exportação -->
+<div id="exportModal" class="modal">
+<div class="modal-content">
+<span class="modal-close" onclick="closeExportModal()">&times;</span>
+<h2>Selecione o Formato</h2><br>
+<button class="btn-primary" onclick="exportCSV()" style="width:100%;margin-bottom:8px">📄 Exportar CSV</button>
+<button class="btn-primary" onclick="exportExcel()" style="width:100%;margin-bottom:8px">📊 Exportar Excel</button>
+<button class="btn-primary" onclick="exportJSON()" style="width:100%;margin-bottom:8px">🔧 Exportar JSON</button>
+<button class="btn-primary" onclick="exportPDF()" style="width:100%">📑 Exportar PDF</button>
+</div>
+</div>
+
+<!-- Modal de Configurações -->
+<div id="settingsModal" class="modal">
+<div class="modal-content">
+<span class="modal-close" onclick="closeSettingsModal()">&times;</span>
+<h2>⚙️ Configurações</h2><br>
+<p style="margin-bottom:15px;font-weight:600">Criado por: <span style="color:#2d5a8c">João Lucas</span></p>
+<label><input type="checkbox" id="colCNPJ" checked onchange="saveColumnSettings()"> CNPJ</label><br>
+<label><input type="checkbox" id="colRazao" checked onchange="saveColumnSettings()"> Razão Social</label><br>
+<label><input type="checkbox" id="colSituacao" checked onchange="saveColumnSettings()"> Situação</label><br>
+<label><input type="checkbox" id="colPorte" checked onchange="saveColumnSettings()"> Porte</label><br>
+<label><input type="checkbox" id="colEstado" checked onchange="saveColumnSettings()"> Estado</label><br>
+<label><input type="checkbox" id="colNatureza" checked onchange="saveColumnSettings()"> Natureza</label><br>
+<label><input type="checkbox" id="colAtividade" checked onchange="saveColumnSettings()"> Atividade</label><br>
+</div>
+</div>
+
+<!-- Modal de Equipe -->
+<div id="teamModal" class="modal">
+<div class="modal-content">
+<span class="modal-close" onclick="closeTeamModal()">&times;</span>
+<h2>👥 Gerenciador de Equipe</h2><br>
+
+<div style="margin-bottom:20px">
+<h3 style="font-size:14px;margin-bottom:10px">Convidar Membro</h3>
+<input type="email" id="inviteEmail" placeholder="email@empresa.com" style="width:100%;padding:10px;border:2px solid #e0e6f2;border-radius:6px;margin-bottom:10px">
+<select id="roleSelect" style="width:100%;padding:10px;border:2px solid #e0e6f2;border-radius:6px;margin-bottom:10px">
+<option value="viewer">Viewer (Apenas leitura)</option>
+<option value="manager">Manager (Gerenciar)</option>
+<option value="admin">Admin (Acesso total)</option>
+</select>
+<button class="btn-primary" onclick="inviteTeamMember()" style="width:100%">✉️ Convidar</button>
+</div>
+
+<hr style="margin:20px 0;border:none;border-top:1px solid #e0e6f2">
+
+<h3 style="font-size:14px;margin-bottom:10px">Membros</h3>
+<div id="teamList"></div>
+</div>
+</div>
+
+<!-- Modal de Auditoria -->
+<div id="auditModal" class="modal">
+<div class="modal-content">
+<span class="modal-close" onclick="closeAuditModal()">&times;</span>
+<h2>📋 Log de Auditoria</h2><br>
+<p style="font-size:12px;color:#666;margin-bottom:15px">Últimas 50 ações realizadas</p>
+<div id="auditLog" style="max-height:400px;overflow-y:auto"></div>
+</div>
+</div>
+
+<script>
+// ====== FIREBASE CONFIG ======
+const firebaseConfig = {
+  apiKey: "AIzaSyDPIZIPl9zlQW1xUptgP4OlJkiTlFEnN4g",
+  authDomain: "consulta-cnpj-efe7c.firebaseapp.com",
+  projectId: "consulta-cnpj-efe7c",
+  storageBucket: "consulta-cnpj-efe7c.firebasestorage.app",
+  messagingSenderId: "978339964025",
+  appId: "1:978339964025:web:c303d79519cc37efc720a8",
+  measurementId: "G-Z8J38Y2Z59"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+// ====== VARIÁVEIS GLOBAIS ======
+const norm=s=>s.replace(/\D/g,'');
+let rows=[];
+let allData={};
+let selectedAPI='brasilapi';
+let favorites=JSON.parse(localStorage.getItem('favorites'))||[];
+let history=JSON.parse(localStorage.getItem('cnpjHistory'))||[];
+let chart=null;
+let currentUser=null;
+let currentRole='viewer';
+let currentTeamId=null;
+const COD_SIT={'01':'NULA','02':'ATIVA','03':'SUSPENSA','04':'INAPTA','08':'BAIXADA'};
+
+// ====== AUTENTICAÇÃO ======
+function showLogin(){
+  document.getElementById('loginForm').style.display='block';
+  document.getElementById('registerForm').style.display='none';
+}
+
+function showRegister(){
+  document.getElementById('loginForm').style.display='none';
+  document.getElementById('registerForm').style.display='block';
+}
+
+function login(){
+  const email=document.getElementById('loginEmail').value;
+  const password=document.getElementById('loginPassword').value;
+  
+  if(!email||!password){
+    showError('Digite email e senha');
+    return;
+  }
+  
+  auth.signInWithEmailAndPassword(email, password)
+    .then(()=>{
+      document.getElementById('authScreen').style.display='none';
+      document.getElementById('mainApp').style.display='block';
+      loadUserData();
+    })
+    .catch(e=>showError(e.message));
+}
+
+function register(){
+  const email=document.getElementById('registerEmail').value;
+  const password=document.getElementById('registerPassword').value;
+  const name=document.getElementById('registerName').value;
+  
+  if(!email||!password||!name){
+    showError('Preencha todos os campos');
+    return;
+  }
+  
+  if(password.length<6){
+    showError('Senha deve ter no mínimo 6 caracteres');
+    return;
+  }
+  
+  auth.createUserWithEmailAndPassword(email, password)
+    .then(result=>{
+      result.user.updateProfile({displayName: name});
+      db.collection('usuarios').doc(result.user.uid).set({
+        nome: name,
+        email: email,
+        role: 'viewer',
+        equipe_id: result.user.uid,
+        criadoEm: new Date()
+      });
+      showError('✅ Conta criada com sucesso!');
+      setTimeout(()=>showLogin(),2000);
+    })
+    .catch(e=>showError(e.message));
+}
+
+function loginGoogle(){
+  const provider=new firebase.auth.GoogleAuthProvider();
+  provider.addScope('email');
+  provider.addScope('profile');
+
+  auth.signInWithPopup(provider)
+    .then(()=>{
+      document.getElementById('authScreen').style.display='none';
+      document.getElementById('mainApp').style.display='block';
+      loadUserData();
+    })
+    .catch(e=>{
+      if(e.code==='auth/popup-blocked' || e.code==='auth/unauthorized-domain'){
+        showError('⏳ Redirecionando...');
+        setTimeout(()=>{
+          auth.signInWithRedirect(provider).catch(err=>showError('Erro: '+err.message));
+        }, 1000);
+      } else {
+        showError('Erro: '+e.message);
+      }
+    });
+}
+
+auth.getRedirectResult()
+  .then(result=>{
+    if(result && result.user){
+      document.getElementById('authScreen').style.display='none';
+      document.getElementById('mainApp').style.display='block';
+      loadUserData();
+    }
+  })
+  .catch(e=>{});
+
+function logout(){
+  auth.signOut().then(()=>{
+    document.getElementById('mainApp').style.display='none';
+    document.getElementById('authScreen').style.display='flex';
+    showLogin();
+    clearAll();
+  });
+}
+
+function showError(msg){
+  const el=document.getElementById('errorMsg');
+  el.textContent=msg;
+  el.style.display='block';
+  setTimeout(()=>el.style.display='none',5000);
+}
+
+async function loadUserData(){
+  currentUser=auth.currentUser;
+  document.getElementById('userDisplay').textContent=`👤 ${currentUser.displayName||currentUser.email}`;
+  
+  try{
+    const userDoc=await db.collection('usuarios').doc(currentUser.uid).get();
+    if(userDoc.exists){
+      currentRole=userDoc.data().role;
+      currentTeamId=userDoc.data().equipe_id;
+      loadTeamMembers();
+      loadAuditLog();
+    }
+  }catch(e){
+    console.error('Erro ao carregar dados:', e);
+  }
+  
+  loadFirebaseHistory();
+}
+
+// ====== AUDITORIA ======
+async function logAction(acao, recurso){
+  if(!currentUser) return;
+  try{
+    await db.collection('auditoria').add({
+      usuario_id: currentUser.uid,
+      usuario_email: currentUser.email,
+      acao: acao,
+      recurso: recurso,
+      timestamp: new Date(),
+      equipe_id: currentTeamId
+    });
+  }catch(e){
+    console.error('Erro ao registrar auditoria:', e);
+  }
+}
+
+async function loadAuditLog(){
+  if(currentRole !== 'admin' && currentRole !== 'manager') {
+    document.getElementById('auditLog').innerHTML='<p style="color:#999">Acesso restrito a admins e managers</p>';
+    return;
+  }
+  
+  try{
+    const snapshot=await db.collection('auditoria')
+      .where('equipe_id','==',currentTeamId)
+      .orderBy('timestamp','desc')
+      .limit(50)
+      .get();
+    
+    let html='';
+    snapshot.forEach(doc=>{
+      const data=doc.data();
+      const hora=data.timestamp.toDate().toLocaleString('pt-BR');
+      html+=`
+        <div class="audit-log">
+          <strong>${data.acao}</strong> - ${data.recurso}<br>
+          <small>👤 ${data.usuario_email} • 🕐 ${hora}</small>
+        </div>
+      `;
+    });
+    
+    document.getElementById('auditLog').innerHTML=html||'<p style="color:#999">Sem ações registradas</p>';
+  }catch(e){
+    console.error('Erro ao carregar auditoria:', e);
+  }
+}
+
+// ====== EQUIPE ======
+async function loadTeamMembers(){
+  try{
+    const membersSnapshot=await db.collection('usuarios')
+      .where('equipe_id','==',currentTeamId)
+      .get();
+    
+    let html='';
+    membersSnapshot.forEach(doc=>{
+      const memberData=doc.data();
+      const roleClass='badge-role-'+memberData.role;
+      html+=`
+        <div class="team-card">
+          <div>
+            <strong>${memberData.nome}</strong><br>
+            <small>${memberData.email}</small>
+          </div>
+          <span class="badge badge-role ${roleClass}">${memberData.role.toUpperCase()}</span>
+        </div>
+      `;
+    });
+    
+    document.getElementById('teamList').innerHTML=html||'<p style="color:#999">Sem membros</p>';
+  }catch(e){
+    console.error('Erro:', e);
+  }
+}
+
+async function inviteTeamMember(){
+  if(currentRole!=='admin'){
+    showError('Apenas admins podem convidar');
+    return;
+  }
+  
+  const email=document.getElementById('inviteEmail').value;
+  const role=document.getElementById('roleSelect').value;
+  
+  if(!email){
+    showError('Digite um email');
+    return;
+  }
+  
+  showError('✅ Convite será enviado em breve!');
+  await logAction('convidou_membro',email+' como '+role);
+  
+  document.getElementById('inviteEmail').value='';
+  loadTeamMembers();
+}
+
+function openTeamModal(){
+  document.getElementById('teamModal').classList.add('show');
+}
+
+function closeTeamModal(){
+  document.getElementById('teamModal').classList.remove('show');
+}
+
+function openAuditModal(){
+  document.getElementById('auditModal').classList.add('show');
+  loadAuditLog();
+}
+
+function closeAuditModal(){
+  document.getElementById('auditModal').classList.remove('show');
+}
+
+// ====== FIREBASE - SALVAR CONSULTAS ======
+async function saveToFirebase(cnpjData){
+  if(!currentUser) return;
+  
+  try{
+    await db.collection('usuarios').doc(currentUser.uid).collection('consultas').add({
+      cnpj: cnpjData.cnpj,
+      razao: cnpjData.razao,
+      situacao: cnpjData.situacao,
+      porte: cnpjData.porte,
+      uf: cnpjData.uf,
+      email: cnpjData.email,
+      api: cnpjData.api,
+      timestamp: new Date(),
+      consultadoPor: currentUser.email
+    });
+    
+    await logAction('consultou_cnpj', cnpjData.cnpj);
+  }catch(e){
+    console.error('Erro ao salvar:', e);
+  }
+}
+
+async function loadFirebaseHistory(){
+  if(!currentUser) return;
+  
+  try{
+    const snapshot=await db.collection('usuarios').doc(currentUser.uid).collection('consultas')
+      .orderBy('timestamp','desc')
+      .limit(50)
+      .get();
+    
+    const firebaseHistory=[];
+    snapshot.forEach(doc=>{
+      const data=doc.data();
+      firebaseHistory.push({
+        cnpj: fmt(data.cnpj),
+        razao: data.razao,
+        situacao: data.situacao,
+        data: data.timestamp.toDate().toLocaleString('pt-BR'),
+        api: data.api
+      });
+    });
+    
+    renderFirebaseHistory(firebaseHistory);
+  }catch(e){
+    console.error('Erro ao carregar histórico:', e);
+  }
+}
+
+function renderFirebaseHistory(firebaseHistory){
+  const container=document.getElementById('historyContainer');
+  if(firebaseHistory.length===0){
+    container.innerHTML='<p style="color:#999">Nenhuma consulta no histórico</p>';
+    return;
+  }
+  container.innerHTML=firebaseHistory.map(h=>`
+    <div class="history-item" onclick="input.value='${h.cnpj}';startVerification()">
+      <strong>${h.cnpj}</strong> - ${h.razao} (${h.situacao})<br>
+      <small style="color:#999">${h.data} • ${h.api}</small>
+    </div>
+  `).join('');
+}
+
+async function clearFirebaseHistory(){
+  if(!currentUser||!confirm('Limpar todo o histórico?')) return;
+  
+  try{
+    const snapshot=await db.collection('usuarios').doc(currentUser.uid).collection('consultas').get();
+    snapshot.forEach(doc=>doc.ref.delete());
+    await logAction('limpou_historico','consultas');
+    loadFirebaseHistory();
+  }catch(e){
+    console.error('Erro:', e);
+  }
+}
+
+// ====== RESTO DO CÓDIGO (CNPJ - IGUAL AO ORIGINAL) ======
+function toggleDarkMode(){
+  document.body.classList.toggle('dark-mode');
+  localStorage.setItem('darkMode',document.body.classList.contains('dark-mode'));
+}
+
+function loadDarkMode(){
+  if(localStorage.getItem('darkMode')==='true'){
+    document.body.classList.add('dark-mode');
+  }
+}
+
+function isValidCNPJ(cnpj){
+  cnpj=norm(cnpj);
+  if(cnpj.length!==14||/^(\d)\1{13}$/.test(cnpj)) return false;
+  let tamanho=cnpj.length-2;
+  let numeros=cnpj.substring(0,tamanho);
+  let digitos=cnpj.substring(tamanho);
+  let soma=0;
+  let pos=tamanho-7;
+  for(let i=tamanho;i>=1;i--){
+    soma+=numeros.charAt(tamanho-i)*pos--;
+    if(pos<2) pos=9;
+  }
+  let resultado=soma%11<2?0:11-soma%11;
+  if(resultado!==parseInt(digitos.charAt(0))) return false;
+  tamanho=tamanho+1;
+  numeros=cnpj.substring(0,tamanho);
+  soma=0;
+  pos=tamanho-7;
+  for(let i=tamanho;i>=1;i--){
+    soma+=numeros.charAt(tamanho-i)*pos--;
+    if(pos<2) pos=9;
+  }
+  resultado=soma%11<2?0:11-soma%11;
+  return resultado===parseInt(digitos.charAt(1));
+}
+
+function selectAPI(api){
+  selectedAPI=api;
+  document.querySelectorAll('.api-btn').forEach(btn=>btn.classList.remove('active'));
+  event.target.closest('.api-btn').classList.add('active');
+  if(api==='brasilapi'){
+    document.getElementById('apiInfo').innerHTML='🔄 <strong>API Selecionada:</strong> BrasilAPI - Dados completos da Receita Federal';
+  } else {
+    document.getElementById('apiInfo').innerHTML='📋 <strong>API Selecionada:</strong> OpenCNPJ - Conectado à Receita Federal';
+  }
+  clearAll();
+}
+
+function resolveSituacaoBrasilAPI(d){
+  const cod=String(d.situacao_cadastral||'').padStart(2,'0');
+  if(COD_SIT[cod]) return COD_SIT[cod];
+  const txt=(d.descricao_situacao_cadastral||'').toString().trim().toUpperCase();
+  if(txt) return txt;
+  return 'INDEFINIDA';
+}
+
+function resolveSituacaoOpenCNPJ(situacao){
+  if(!situacao) return 'INDEFINIDA';
+  const sit=String(situacao).trim().toUpperCase();
+  if(sit.includes('ATIVA')||sit==='ATIVA') return 'ATIVA';
+  if(sit.includes('INAPTA')||sit==='INAPTA') return 'INAPTA';
+  if(sit.includes('BAIXADA')||sit==='BAIXADA') return 'BAIXADA';
+  if(sit.includes('SUSPENSA')||sit==='SUSPENSA') return 'SUSPENSA';
+  if(sit.includes('NULA')||sit==='NULA') return 'NULA';
+  return sit;
+}
+
+function badgeClass(sit){
+  if(sit.includes('INAPTA'))  return 'badge-inapta';
+  if(sit.includes('BAIXADA')) return 'badge-baixada';
+  if(sit.includes('SUSPENSA'))return 'badge-suspensa';
+  if(sit.includes('ATIVA'))   return 'badge-ativa';
+  return 'badge-indefinida';
+}
+
+function parseCNPJs(text){
+  return [...new Set(text.match(/\d{14}|\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}/g)||[])].map(norm);
+}
+
+function updateStats(t,i,b,s,o){
+  statTotal.textContent=t;statInapta.textContent=i;
+  statBaixada.textContent=b;statSuspensa.textContent=s;statOk.textContent=o;
+}
+
+function fmt(cnpj){
+  return cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5');
+}
+
+async function consultarBrasilAPI(cnpj){
+  const r=await fetch('https://brasilapi.com.br/api/cnpj/v1/'+cnpj);
+  const d=await r.json();
+  if(!isValidCNPJ(cnpj)) throw new Error('CNPJ com dígito verificador inválido');
+  const sit=resolveSituacaoBrasilAPI(d);
+  const razao=d.razao_social||'—';
+  const porte=d.porte||'—';
+  const natureza=d.natureza_juridica||'—';
+  const atividade=d.cnae_fiscal_descricao||'—';
+  const uf=(d.uf||'—').substring(0,2);
+  const dados={
+    situacao:sit,razao,porte,natureza,atividade,api:'BrasilAPI',uf,
+    nomeFantasia:d.nome_fantasia||'—',
+    dataInicio:d.data_inicio_atividade||'—',
+    capitalSocial:d.capital_social?'R$ '+d.capital_social.toLocaleString('pt-BR'):'—',
+    endereco:`${d.logradouro||'—'}, ${d.numero||'—'} - ${d.bairro||'—'}, ${d.municipio||'—'} - ${d.uf||'—'}`,
+    cep:d.cep||'—',
+    telefone:d.telefone1||'—',
+    email:d.email||'—',
+    socios:d.qsa?d.qsa.map(s=>`${s.nome} (${s.qualificacao_responsavel})`).join('; '):'—',
+    regimeTributario:d.regime_tributario||'—',
+    cnae:d.cnae_fiscal||'—'
+  };
+  return dados;
+}
+
+async function consultarOpenCNPJ(cnpj){
+  const r=await fetch('https://api.opencnpj.org/'+cnpj);
+  if(!r.ok) throw new Error('CNPJ não encontrado');
+  const d=await r.json();
+  if(!isValidCNPJ(cnpj)) throw new Error('CNPJ com dígito verificador inválido');
+  const sit=resolveSituacaoOpenCNPJ(d.situacao_cadastral);
+  const razao=d.razao_social||'—';
+  const porte=d.porte||'—';
+  const natureza=d.natureza_juridica||'—';
+  const atividade=d.atividade_principal&&d.atividade_principal[0]?d.atividade_principal[0].text:'—';
+  const uf=(d.uf||'—').substring(0,2);
+  const dados={
+    situacao:sit,razao,porte,natureza,atividade,api:'OpenCNPJ',uf,
+    nomeFantasia:d.nome_fantasia||'—',
+    dataInicio:d.data_abertura||'—',
+    capitalSocial:d.capital_social?'R$ '+d.capital_social.toLocaleString('pt-BR'):'—',
+    endereco:`${d.logradouro||'—'}, ${d.numero||'—'} - ${d.complemento||''} ${d.bairro||'—'}, ${d.municipio||'—'} - ${d.uf||'—'}`,
+    cep:d.cep||'—',
+    telefone:d.telefone||'—',
+    email:d.email||'—',
+    socios:d.qsa?d.qsa.map(s=>`${s.nome} (${s.qualificacao})`).join('; '):'—',
+    regimeTributario:'—',
+    cnae:d.atividade_principal&&d.atividade_principal[0]?d.atividade_principal[0].code:'—'
+  };
+  return dados;
+}
+
+async function startVerification(){
+  tbody.innerHTML='';rows=[];allData={};
+  const list=parseCNPJs(input.value);
+  if(!list.length){status.textContent='⚠ Nenhum CNPJ encontrado';return;}
+  let total=0,inap=0,baix=0,susp=0,ok=0,invalid=0;
+  const alerts=[];
+
+  for(let n=0;n<list.length;n++){
+    const cnpj=list[n];
+    status.textContent=`⏳ Consultando ${fmt(cnpj)} (${n+1}/${list.length})`;
+    barFill.style.width=((n/list.length)*100)+'%';
+    
+    if(n>0) await new Promise(r=>setTimeout(r,300));
+    
+    if(!isValidCNPJ(cnpj)){
+      tbody.innerHTML+=`<tr><td></td><td><strong>${fmt(cnpj)}</strong></td><td colspan="7"><span class="badge badge-erro">❌ DÍGITO VERIFICADOR INVÁLIDO</span></td></tr>`;
+      invalid++;
+      total++;
+      continue;
+    }
+    
+    try{
+      let result;
+      if(selectedAPI==='brasilapi'){
+        result=await consultarBrasilAPI(cnpj);
+      } else {
+        result=await consultarOpenCNPJ(cnpj);
+      }
+      
+      allData[cnpj]=result;
+      total++;
+      
+      if(result.situacao.includes('INAPTA')){
+        inap++;
+        alerts.push({type:'danger',msg:`⚠️ ${fmt(cnpj)} está INAPTA`});
+      }
+      else if(result.situacao.includes('BAIXADA')){
+        baix++;
+        alerts.push({type:'warning',msg:`⚠️ ${fmt(cnpj)} foi BAIXADA`});
+      }
+      else if(result.situacao.includes('SUSPENSA')){
+        susp++;
+        alerts.push({type:'warning',msg:`⚠️ ${fmt(cnpj)} está SUSPENSA`});
+      }
+      else if(result.situacao.includes('ATIVA')){
+        ok++;
+      }
+
+      rows.push([fmt(cnpj),result.razao,result.situacao]);
+      const bc=badgeClass(result.situacao);
+      const isFav=favorites.includes(cnpj)?'⭐':'☆';
+      tbody.innerHTML+=`<tr class="expandable" onclick="toggleDetails('${cnpj}')">
+        <td style="text-align:center;cursor:pointer" onclick="toggleFavorite('${cnpj}',event)" title="Adicionar aos favoritos">${isFav}</td>
+        <td><strong>${fmt(cnpj)}</strong></td>
+        <td>${result.razao}</td>
+        <td><span class="badge ${bc}">${result.situacao}</span></td>
+        <td>${result.porte}</td>
+        <td>${result.uf}</td>
+        <td>${result.natureza}</td>
+        <td>${result.atividade.substring(0,30)}${result.atividade.length>30?'...':''}</td>
+        <td style="text-align:center">📋</td>
+      </tr>
+      <tr id="details-${cnpj}" class="expanded-details">
+        <td colspan="9">
+          <div class="details-row">
+            <div class="detail-item"><div class="detail-label">Nome Fantasia</div><div class="detail-value">${result.nomeFantasia}</div></div>
+            <div class="detail-item"><div class="detail-label">Data de Início</div><div class="detail-value">${result.dataInicio}</div></div>
+            <div class="detail-item"><div class="detail-label">Capital Social</div><div class="detail-value">${result.capitalSocial}</div></div>
+            <div class="detail-item"><div class="detail-label">CNAE</div><div class="detail-value">${result.cnae}</div></div>
+            <div class="detail-item"><div class="detail-label">Endereço</div><div class="detail-value">${result.endereco}</div></div>
+            <div class="detail-item"><div class="detail-label">CEP</div><div class="detail-value">${result.cep}</div></div>
+            <div class="detail-item"><div class="detail-label">Telefone</div><div class="detail-value">${result.telefone}</div></div>
+            <div class="detail-item"><div class="detail-label">Email</div><div class="detail-value">${result.email}</div></div>
+            <div class="detail-item"><div class="detail-label">Regime Tributário</div><div class="detail-value">${result.regimeTributario}</div></div>
+            <div class="detail-item"><div class="detail-label">Sócios/Administradores</div><div class="detail-value">${result.socios}</div></div>
+            <div class="detail-item"><div class="detail-label">API Utilizada</div><div class="detail-value"><span class="badge badge-api">${result.api}</span></div></div>
+          </div>
+        </td>
+      </tr>`;
+      updateStats(total,inap,baix,susp,ok);
+      
+      await saveToFirebase(result);
+    }catch(e){
+      console.error('Erro:',cnpj,e);
+      tbody.innerHTML+=`<tr><td></td><td><strong>${fmt(cnpj)}</strong></td><td colspan="7"><span class="badge badge-erro">❌ ${e.message}</span></td></tr>`;
+      total++;
+    }
+  }
+  
+  barFill.style.width='100%';
+  status.textContent=`✓ Concluído — ${total} CNPJs consultados via ${selectedAPI==='brasilapi'?'BrasilAPI':'OpenCNPJ'}`;
+  
+  renderAlerts(alerts);
+  updateChart();
+  loadFirebaseHistory();
+  
+  if(rows.length){
+    btnExport.style.display='inline-block';
+    btnCompare.style.display='inline-block';
+  }
+}
+
+function renderAlerts(alerts){
+  const container=document.getElementById('alertsContainer');
+  container.innerHTML='';
+  alerts.slice(0,5).forEach(a=>{
+    const div=document.createElement('div');
+    div.className=`alert alert-${a.type}`;
+    div.textContent=a.msg;
+    container.appendChild(div);
+  });
+  if(alerts.length>5){
+    const div=document.createElement('div');
+    div.className='alert alert-warning';
+    div.textContent=`... e mais ${alerts.length-5} avisos`;
+    container.appendChild(div);
+  }
+}
+
+function toggleFavorite(cnpj,e){
+  e.stopPropagation();
+  if(favorites.includes(cnpj)){
+    favorites=favorites.filter(f=>f!==cnpj);
+  } else {
+    favorites.push(cnpj);
+  }
+  localStorage.setItem('favorites',JSON.stringify(favorites));
+  location.reload();
+}
+
+function toggleDetails(cnpj){
+  const el=document.getElementById(`details-${cnpj}`);
+  el.classList.toggle('show');
+}
+
+function updateChart(){
+  const ctx=document.getElementById('chartSituacao').getContext('2d');
+  const stats={ATIVA:0,INAPTA:0,BAIXADA:0,SUSPENSA:0,INDEFINIDA:0};
+  Object.values(allData).forEach(d=>{
+    const sit=d.situacao;
+    if(sit.includes('ATIVA')) stats.ATIVA++;
+    else if(sit.includes('INAPTA')) stats.INAPTA++;
+    else if(sit.includes('BAIXADA')) stats.BAIXADA++;
+    else if(sit.includes('SUSPENSA')) stats.SUSPENSA++;
+    else stats.INDEFINIDA++;
+  });
+  
+  if(chart) chart.destroy();
+  chart=new Chart(ctx,{
+    type:'doughnut',
+    data:{
+      labels:['Ativas','Inaptas','Baixadas','Suspensas','Indefinidas'],
+      datasets:[{
+        data:[stats.ATIVA,stats.INAPTA,stats.BAIXADA,stats.SUSPENSA,stats.INDEFINIDA],
+        backgroundColor:['#27ae60','#f39c12','#e74c3c','#3498db','#95a5a6']
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false}
+  });
+}
+
+function applyFilters(){
+  const situacao=document.getElementById('filterSituacao').value;
+  const porte=document.getElementById('filterPorte').value;
+  const uf=document.getElementById('filterUF').value;
+  const rows=document.querySelectorAll('#tbody tr.expandable');
+  
+  rows.forEach(row=>{
+    let show=true;
+    const rowText=row.textContent.toUpperCase();
+    
+    if(situacao&&!rowText.includes(situacao)) show=false;
+    if(porte&&!rowText.includes(porte)) show=false;
+    if(uf&&!rowText.includes(uf)) show=false;
+    
+    row.style.display=show?'':'none';
+    const detailsRow=row.nextElementSibling;
+    if(detailsRow) detailsRow.style.display=show?'':'none';
+  });
+}
+
+function clearFilters(){
+  document.getElementById('filterSituacao').value='';
+  document.getElementById('filterPorte').value='';
+  document.getElementById('filterUF').value='';
+  document.querySelectorAll('#tbody tr').forEach(r=>r.style.display='');
+}
+
+function clearAll(){
+  input.value='';tbody.innerHTML='<tr><td colspan="9" style="text-align:center;color:#999">Nenhuma consulta realizada ainda</td></tr>';
+  btnExport.style.display='none';
+  btnCompare.style.display='none';
+  updateStats(0,0,0,0,0);barFill.style.width='0%';
+  status.textContent='Aguardando entrada...';
+  document.getElementById('alertsContainer').innerHTML='';
+}
+
+async function compareAPIs(){
+  const list=parseCNPJs(input.value);
+  if(!list.length){alert('Cole CNPJs primeiro');return;}
+  
+  const results={};
+  for(let cnpj of list.slice(0,3)){
+    try{
+      const brasilapi=await consultarBrasilAPI(cnpj);
+      const opencnpj=await consultarOpenCNPJ(cnpj);
+      results[cnpj]={brasilapi,opencnpj};
+    }catch(e){}
+  }
+  
+  let html='<h3>Comparação de APIs</h3><table class="comparison-table"><tr><th>Campo</th><th>BrasilAPI</th><th>OpenCNPJ</th></tr>';
+  for(let cnpj in results){
+    const b=results[cnpj].brasilapi;
+    const o=results[cnpj].opencnpj;
+    html+=`<tr><td colspan="3"><strong>${fmt(cnpj)}</strong></td></tr>`;
+    html+=`<tr><td>Razão Social</td><td class="${b.razao===o.razao?'match':'mismatch'}">${b.razao}</td><td class="${b.razao===o.razao?'match':'mismatch'}">${o.razao}</td></tr>`;
+    html+=`<tr><td>Situação</td><td class="${b.situacao===o.situacao?'match':'mismatch'}">${b.situacao}</td><td class="${b.situacao===o.situacao?'match':'mismatch'}">${o.situacao}</td></tr>`;
+    html+=`<tr><td>Porte</td><td class="${b.porte===o.porte?'match':'mismatch'}">${b.porte}</td><td class="${b.porte===o.porte?'match':'mismatch'}">${o.porte}</td></tr>`;
+  }
+  html+='</table>';
+  alert(html);
+  
+  await logAction('comparou_apis','3 CNPJs');
+}
+
+function showExportMenu(){
+  document.getElementById('exportModal').classList.add('show');
+}
+
+function closeExportModal(){
+  document.getElementById('exportModal').classList.remove('show');
+}
+
+async function exportCSV(){
+  const bom='\uFEFF';
+  let csv=bom+'CNPJ,Razao Social,Situacao,Porte,Natureza,Estado,Atividade,Nome Fantasia,Data Inicio,Capital,CNAE,Endereco,CEP,Telefone,Email,Regime Tributario,Socios\n';
+  for(const cnpj in allData){
+    const d=allData[cnpj];
+    csv+=`"${fmt(cnpj)}","${d.razao}","${d.situacao}","${d.porte}","${d.natureza}","${d.uf}","${d.atividade}","${d.nomeFantasia}","${d.dataInicio}","${d.capitalSocial}","${d.cnae}","${d.endereco}","${d.cep}","${d.telefone}","${d.email}","${d.regimeTributario}","${d.socios}"\n`;
+  }
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='resultado_cnpj_'+new Date().toISOString().split('T')[0]+'.csv';
+  a.click();
+  await logAction('exportou_csv','relatório');
+  closeExportModal();
+}
+
+function exportExcel(){
+  const data=[];
+  data.push(['CNPJ','Razão Social','Situação','Porte','Natureza','Estado','Atividade','Nome Fantasia','Data Início','Capital','CNAE','Endereço','CEP','Telefone','Email']);
+  for(const cnpj in allData){
+    const d=allData[cnpj];
+    data.push([fmt(cnpj),d.razao,d.situacao,d.porte,d.natureza,d.uf,d.atividade,d.nomeFantasia,d.dataInicio,d.capitalSocial,d.cnae,d.endereco,d.cep,d.telefone,d.email]);
+  }
+  const ws=XLSX.utils.aoa_to_sheet(data);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'CNPJ');
+  XLSX.writeFile(wb,'resultado_cnpj_'+new Date().toISOString().split('T')[0]+'.xlsx');
+  logAction('exportou_excel','relatório');
+  closeExportModal();
+}
+
+function exportJSON(){
+  const json=JSON.stringify(allData,null,2);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+  a.download='resultado_cnpj_'+new Date().toISOString().split('T')[0]+'.json';
+  a.click();
+  logAction('exportou_json','relatório');
+  closeExportModal();
+}
+
+function exportPDF(){
+  let html='<h1>Relatório CNPJ</h1>';
+  html+='<table border="1" cellpadding="10">';
+  html+='<tr><th>CNPJ</th><th>Razão Social</th><th>Situação</th><th>Porte</th><th>Estado</th><th>Email</th></tr>';
+  for(const cnpj in allData){
+    const d=allData[cnpj];
+    html+=`<tr><td>${fmt(cnpj)}</td><td>${d.razao}</td><td>${d.situacao}</td><td>${d.porte}</td><td>${d.uf}</td><td>${d.email}</td></tr>`;
+  }
+  html+='</table>';
+  const element=document.createElement('div');
+  element.innerHTML=html;
+  html2pdf().set({margin:10,filename:'resultado_cnpj_'+new Date().toISOString().split('T')[0]+'.pdf'}).from(element).save();
+  logAction('exportou_pdf','relatório');
+  closeExportModal();
+}
+
+function openSettings(){
+  document.getElementById('settingsModal').classList.add('show');
+}
+
+function closeSettingsModal(){
+  document.getElementById('settingsModal').classList.remove('show');
+}
+
+function saveColumnSettings(){
+  localStorage.setItem('columnSettings',JSON.stringify({
+    cnpj:document.getElementById('colCNPJ').checked,
+    razao:document.getElementById('colRazao').checked,
+    situacao:document.getElementById('colSituacao').checked,
+    porte:document.getElementById('colPorte').checked,
+    estado:document.getElementById('colEstado').checked,
+    natureza:document.getElementById('colNatureza').checked,
+    atividade:document.getElementById('colAtividade').checked
+  }));
+}
+
+// Monitorar autenticação
+auth.onAuthStateChanged(user=>{
+  if(user){
+    currentUser=user;
+    document.getElementById('authScreen').style.display='none';
+    document.getElementById('mainApp').style.display='block';
+    loadUserData();
+  } else {
+    document.getElementById('authScreen').style.display='flex';
+    document.getElementById('mainApp').style.display='none';
+  }
+});
+
+window.addEventListener('load',()=>{
+  loadDarkMode();
+});
+</script>
+
+</body>
+</html>
